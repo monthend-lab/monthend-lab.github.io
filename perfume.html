@@ -156,18 +156,6 @@ h1{font-family:"Noto Serif TC",serif;font-size:clamp(30px,7vw,44px);line-height:
 .buybar .shop{color:var(--sub);font-size:13px;margin-top:2px}
 .buybar .cta{padding:14px 28px}
 .nolink{color:var(--sub);font-size:14px;font-weight:700;background:var(--cream);border-radius:99px;padding:12px 20px}
-.buysheet-back{position:fixed;inset:0;background:rgba(60,45,40,.45);z-index:80;display:none;align-items:flex-end;justify-content:center}
-.buysheet-back.open{display:flex}
-.buysheet{background:var(--card);border-radius:20px 20px 0 0;width:100%;max-width:640px;padding:20px 20px calc(20px + env(safe-area-inset-bottom,0px));box-shadow:0 -8px 32px rgba(60,45,40,.25)}
-.buysheet h3{margin:0 0 8px;font-size:17px}
-.buysheet p{margin:0 0 14px;color:var(--sub);font-size:14px;line-height:1.7}
-.buysheet .row{display:flex;gap:10px}
-.buysheet .btn-copy{flex:1;background:var(--pink);color:#fff;font-weight:900;border-radius:99px;padding:13px 10px;font-size:15px;border:0}
-.buysheet .btn-direct{flex:1;background:#F9ECE9;color:var(--pink-deep);font-weight:900;border-radius:99px;padding:13px 10px;font-size:15px;text-decoration:none;text-align:center}
-.buysheet .hint{margin:12px 0 0;color:var(--faint);font-size:12.5px;line-height:1.6;text-align:center}
-.buysheet .btn-close{display:block;width:100%;margin-top:6px;background:none;border:0;color:var(--sub);font-size:13px;padding:8px}
-.buytoast{position:fixed;left:50%;bottom:96px;transform:translateX(-50%);background:var(--ink);color:#fff;font-size:13.5px;font-weight:700;padding:11px 18px;border-radius:99px;z-index:90;display:none;white-space:nowrap;box-shadow:0 8px 24px rgba(0,0,0,.25)}
-.buytoast.show{display:block}
 
 footer{max-width:640px;margin:48px auto 0;text-align:center;color:var(--faint);font-size:12.5px;line-height:1.9}
 .screen{display:none}
@@ -235,20 +223,6 @@ footer{max-width:640px;margin:48px auto 0;text-align:center;color:var(--faint);f
   </footer>
 </main>
 
-<div class="buysheet-back" id="buysheetBack" onclick="if(event.target===this)closeBuySheet()">
-  <div class="buysheet" role="dialog" aria-label="開啟蝦皮商品">
-    <h3>要去蝦皮看看嗎？</h3>
-    <p>你在 Threads 裡點連結，蝦皮會先跳語言選擇頁。複製連結、貼到 Safari 或蝦皮 App 開，就會直接到商品頁。</p>
-    <div class="row">
-      <button type="button" class="btn-copy" onclick="buyCopy()">複製連結</button>
-      <a class="btn-direct" id="buyDirectLink" href="#" target="_blank" rel="noopener" onclick="rememberDirect()">直接開啟</a>
-    </div>
-    <div class="hint">也可以點右上角 •••，選「在 Safari 中開啟」。</div>
-    <button type="button" class="btn-close" onclick="closeBuySheet()">先不要</button>
-  </div>
-</div>
-<div class="buytoast" id="buytoast">連結已複製，貼到 Safari 或蝦皮 App 開</div>
-
 <script>
 var SCENTS = [
   {id:"cinnamon", name:"肉桂", desc:"暖暖甜甜的辛香，秋冬最適合", color:"#C98A6B", img:"data:image/webp;base64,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", pos:"40% 72%"},
@@ -302,32 +276,6 @@ function trackBuy(pid){
   __hit("buy-product/"+pid);
   __hit("buy-product-source/"+pid+"/"+k);
 }
-var __buyUrl=null, __buyToastTimer=null;
-function openBuy(pid){
-  var p=null;
-  for(var i=0;i<PERFUMES.length;i++) if(PERFUMES[i].id===pid){p=PERFUMES[i];break;}
-  if(!p||!p.buy) return true;
-  trackBuy(pid);
-  try{if(sessionStorage.getItem("buyChoice")==="direct") return true;}catch(e){}
-  __buyUrl=p.buy;
-  var d=document.getElementById("buyDirectLink"); if(d) d.href=p.buy;
-  var b=document.getElementById("buysheetBack"); if(b) b.classList.add("open");
-  return false;
-}
-function closeBuySheet(){ var b=document.getElementById("buysheetBack"); if(b) b.classList.remove("open"); }
-function rememberDirect(){ try{sessionStorage.setItem("buyChoice","direct");}catch(e){} }
-function buyCopy(){
-  var u=__buyUrl; if(!u) return;
-  function done(){ var t=document.getElementById("buytoast"); if(t){ t.classList.add("show"); clearTimeout(__buyToastTimer); __buyToastTimer=setTimeout(function(){t.classList.remove("show");},2600); } }
-  function fallback(){
-    var ta=document.createElement("textarea"); ta.value=u; ta.style.position="fixed"; ta.style.opacity="0";
-    document.body.appendChild(ta); ta.select();
-    try{document.execCommand("copy");}catch(e){}
-    document.body.removeChild(ta); done();
-  }
-  if(navigator.clipboard&&navigator.clipboard.writeText){ navigator.clipboard.writeText(u).then(done,fallback); }
-  else fallback();
-}
 function scentOf(id){for(var i=0;i<SCENTS.length;i++)if(SCENTS[i].id===id)return SCENTS[i]}
 function budgetOf(id){for(var i=0;i<BUDGETS.length;i++)if(BUDGETS[i].id===id)return BUDGETS[i]}
 function placementsFor(scent,budget){
@@ -367,7 +315,7 @@ function cardHTML(x){
     '</span></button>'+
     '<div class="card-buy">'+
     '<button type="button" class="cb-reviews" onclick="openDetail(\''+p.id+'\',\''+pl.scent+'\',\''+pl.budget+'\')">看大家怎麼說</button>'+
-    (p.buy?'<a class="cb-pill" href="'+esc(p.buy)+'" target="_blank" rel="noopener" onclick="return openBuy(\''+esc(p.id)+'\')">購買</a>':"")+
+    (p.buy?'<a class="cb-pill" href="'+esc(p.buy)+'" target="_blank" rel="noopener" onclick="trackBuy(\''+esc(p.id)+'\')">購買</a>':"")+
     '</div>'+
     '</div>';
 }
@@ -422,8 +370,8 @@ function openDetail(id,scent,budget){
   var buybar = '<div class="buybar"><div><div class="price">'+esc(sel.price)+'</div><div class="shop">'+esc(sel.size)+(p.shop?'・'+esc(p.shop):"")+'</div></div>'+
     (p.buy
       ? (p.buyNote
-          ? '<span class="buycol"><a class="cta" href="'+esc(p.buy)+'" target="_blank" rel="noopener" onclick="return openBuy(\''+esc(p.id)+'\')">購買</a><span class="buynote">'+esc(p.buyNote)+'</span></span>'
-          : '<a class="cta" href="'+esc(p.buy)+'" target="_blank" rel="noopener" onclick="return openBuy(\''+esc(p.id)+'\')">購買</a>')
+          ? '<span class="buycol"><a class="cta" href="'+esc(p.buy)+'" target="_blank" rel="noopener" onclick="trackBuy(\''+esc(p.id)+'\')">購買</a><span class="buynote">'+esc(p.buyNote)+'</span></span>'
+          : '<a class="cta" href="'+esc(p.buy)+'" target="_blank" rel="noopener" onclick="trackBuy(\''+esc(p.id)+'\')">購買</a>')
       : '<span class="nolink">連結整理中</span>')+
     '</div>';
   document.getElementById("detailBox").innerHTML =
