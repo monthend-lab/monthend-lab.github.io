@@ -93,10 +93,11 @@ h1{font-family:"Noto Serif TC",serif;font-size:clamp(30px,7vw,44px);line-height:
   box-shadow:var(--shadow);width:100%;display:block;transition:transform .18s,border-color .18s}
 .pcard:hover{transform:translateY(-3px);border-color:var(--pink)}
 .card-open{display:block;width:100%;background:none;border:0;padding:0;margin:0;text-align:left;cursor:pointer;font:inherit;color:inherit}
-.card-buy{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:13px 18px;border-top:1.5px solid var(--line);text-decoration:none;color:var(--ink)}
-.card-buy .cb-price{font-size:18px;font-weight:900;color:var(--pink-deep)}
-.card-buy .cb-pill{background:var(--pink);color:#fff;font-weight:900;font-size:14px;border-radius:99px;padding:8px 22px}
-.card-buy:hover .cb-pill{background:var(--pink-deep)}
+.card-buy{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:12px 14px;border-top:1.5px solid var(--line)}
+.card-buy .cb-reviews{background:#F9ECE9;color:var(--pink-deep);font-weight:900;font-size:13.5px;border-radius:99px;padding:9px 16px;min-height:38px}
+.card-buy .cb-reviews:hover{background:#F4DDD9}
+.card-buy .cb-pill{background:var(--pink);color:#fff;font-weight:900;font-size:14px;border-radius:99px;padding:8px 22px;text-decoration:none}
+.card-buy .cb-pill:hover{background:var(--pink-deep)}
 .pcard .ph{height:210px;background:#fff;overflow:hidden;position:relative}
 @media(max-width:719px){.pcard .card-open{display:flex;width:100%}.pcard .ph{width:38%;height:auto;min-height:168px;flex:none}}
 .pcard .ph img{width:100%;height:100%;object-fit:cover;display:block}
@@ -111,8 +112,6 @@ h1{font-family:"Noto Serif TC",serif;font-size:clamp(30px,7vw,44px);line-height:
 .price-row{display:flex;align-items:baseline;gap:8px;margin-top:13px;flex-wrap:wrap}
 .price{font-size:22px;font-weight:900;color:var(--pink-deep)}
 .size{font-size:13px;color:var(--sub)}
-.go{margin-top:10px;font-size:13.5px;font-weight:700;color:var(--sub)}
-.go::after{content:" →";color:var(--pink-deep)}
 
 .empty{background:var(--card);border:1.5px dashed var(--milktea);border-radius:24px;padding:44px 24px;text-align:center;max-width:520px;margin:0 auto}
 .empty .big{font-family:"Noto Serif TC",serif;font-size:22px;font-weight:700}
@@ -313,8 +312,11 @@ function cardHTML(x){
     '<span class="pname" style="display:block">'+esc(p.name)+'</span>'+
     '<span class="notes">'+p.notes.map(function(n){return "<span>"+esc(n)+"</span>"}).join("")+'</span>'+
     '<span class="price-row"><span class="price">'+esc(pl.price)+'</span><span class="size">'+esc(pl.size)+'</span></span>'+
-    '<span class="go" style="display:block">看大家怎麼說</span></span></button>'+
-    (p.buy?'<a class="card-buy" href="'+esc(p.buy)+'" target="_blank" rel="noopener" onclick="trackBuy(\''+esc(p.id)+'\')"><span class="cb-price">'+esc(pl.price)+'</span><span class="cb-pill">購買</span></a>':"")+
+    '</span></button>'+
+    '<div class="card-buy">'+
+    '<button type="button" class="cb-reviews" onclick="openDetail(\''+p.id+'\',\''+pl.scent+'\',\''+pl.budget+'\')">看大家怎麼說</button>'+
+    (p.buy?'<a class="cb-pill" href="'+esc(p.buy)+'" target="_blank" rel="noopener" onclick="trackBuy(\''+esc(p.id)+'\')">購買</a>':"")+
+    '</div>'+
     '</div>';
 }
 function renderResults(){
