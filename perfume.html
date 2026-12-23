@@ -92,8 +92,13 @@ h1{font-family:"Noto Serif TC",serif;font-size:clamp(30px,7vw,44px);line-height:
 .pcard{background:var(--card);border:1.5px solid var(--line);border-radius:24px;overflow:hidden;text-align:left;padding:0;
   box-shadow:var(--shadow);width:100%;display:block;transition:transform .18s,border-color .18s}
 .pcard:hover{transform:translateY(-3px);border-color:var(--pink)}
+.card-open{display:block;width:100%;background:none;border:0;padding:0;margin:0;text-align:left;cursor:pointer;font:inherit;color:inherit}
+.card-buy{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:13px 18px;border-top:1.5px solid var(--line);text-decoration:none;color:var(--ink)}
+.card-buy .cb-price{font-size:18px;font-weight:900;color:var(--pink-deep)}
+.card-buy .cb-pill{background:var(--pink);color:#fff;font-weight:900;font-size:14px;border-radius:99px;padding:8px 22px}
+.card-buy:hover .cb-pill{background:var(--pink-deep)}
 .pcard .ph{height:210px;background:#fff;overflow:hidden;position:relative}
-@media(max-width:719px){.pcard{display:flex}.pcard .ph{width:38%;height:auto;min-height:168px;flex:none}}
+@media(max-width:719px){.pcard .card-open{display:flex;width:100%}.pcard .ph{width:38%;height:auto;min-height:168px;flex:none}}
 .pcard .ph img{width:100%;height:100%;object-fit:cover;display:block}
 .heat{position:absolute;left:10px;bottom:10px;background:rgba(92,74,66,.82);color:#FFF6EE;font-size:11.5px;
   font-weight:700;border-radius:99px;padding:4px 10px;backdrop-filter:blur(4px)}
@@ -298,7 +303,8 @@ function renderBudgets(){
 }
 function cardHTML(x){
   var p=x.p, pl=x.pl;
-  return '<button type="button" class="pcard" onclick="openDetail(\''+p.id+'\',\''+pl.scent+'\',\''+pl.budget+'\')">'+
+  return '<div class="pcard">'+
+    '<button type="button" class="card-open" onclick="openDetail(\''+p.id+'\',\''+pl.scent+'\',\''+pl.budget+'\')">'+
     '<span class="ph"><img src="'+p.img+'" alt="'+esc(p.brand+" "+p.name)+'" loading="lazy" decoding="async">'+
     (p.man?'<span class="man-badge">送男友</span>':"")+
     '<span class="heat">'+esc(p.heat)+'</span></span>'+
@@ -306,7 +312,9 @@ function cardHTML(x){
     '<span class="pname" style="display:block">'+esc(p.name)+'</span>'+
     '<span class="notes">'+p.notes.map(function(n){return "<span>"+esc(n)+"</span>"}).join("")+'</span>'+
     '<span class="price-row"><span class="price">'+esc(pl.price)+'</span><span class="size">'+esc(pl.size)+'</span></span>'+
-    '<span class="go" style="display:block">看大家怎麼說</span></span></button>';
+    '<span class="go" style="display:block">看大家怎麼說</span></span></button>'+
+    (p.buy?'<a class="card-buy" href="'+esc(p.buy)+'" target="_blank" rel="noopener" onclick="trackBuy(\''+esc(p.id)+'\')"><span class="cb-price">'+esc(pl.price)+'</span><span class="cb-pill">購買</span></a>':"")+
+    '</div>';
 }
 function renderResults(){
   var s = scentOf(state.scent), b = budgetOf(state.budget);
@@ -356,6 +364,13 @@ function openDetail(id,scent,budget){
   }).join("") + p.extraRows.map(function(r){
     return '<div class="prow"><span class="sz">'+esc(r.size)+'</span><span class="pr">'+esc(r.price)+'</span></div>';
   }).join("");
+  var buybar = '<div class="buybar"><div><div class="price">'+esc(sel.price)+'</div><div class="shop">'+esc(sel.size)+(p.shop?'・'+esc(p.shop):"")+'</div></div>'+
+    (p.buy
+      ? (p.buyNote
+          ? '<span class="buycol"><a class="cta" href="'+esc(p.buy)+'" target="_blank" rel="noopener" onclick="trackBuy(\''+esc(p.id)+'\')">購買</a><span class="buynote">'+esc(p.buyNote)+'</span></span>'
+          : '<a class="cta" href="'+esc(p.buy)+'" target="_blank" rel="noopener" onclick="trackBuy(\''+esc(p.id)+'\')">購買</a>')
+      : '<span class="nolink">連結整理中</span>')+
+    '</div>';
   document.getElementById("detailBox").innerHTML =
     '<div class="d-back"><button type="button" class="ghost" onclick="go(3)">← 回結果</button>'+
     '<button type="button" class="ghost" onclick="restart()">重新選香調</button></div>'+
@@ -370,14 +385,9 @@ function openDetail(id,scent,budget){
     '<div class="d-price">'+rows+
     (p.shop?'<div class="shop" style="margin-top:10px">'+esc(p.shop)+'</div>':"")+
     (p.caveat?'<div class="caveat">'+esc(p.caveat)+'</div>':"")+'</div>'+
-    '<div class="buybar"><div><div class="price">'+esc(sel.price)+'</div><div class="shop">'+esc(sel.size)+(p.shop?'・'+esc(p.shop):"")+'</div></div>'+
-    (p.buy
-      ? (p.buyNote
-          ? '<span class="buycol"><a class="cta" href="'+esc(p.buy)+'" target="_blank" rel="noopener" onclick="trackBuy(\''+esc(p.id)+'\')">購買 ↗</a><span class="buynote">'+esc(p.buyNote)+'</span></span>'
-          : '<a class="cta" href="'+esc(p.buy)+'" target="_blank" rel="noopener" onclick="trackBuy(\''+esc(p.id)+'\')">購買 ↗</a>')
-      : '<span class="nolink">連結整理中</span>')+
-    '</div>'+
-    (reviews?'<h3 class="sec-h">大家怎麼說</h3>'+reviews:"");
+    buybar+
+    (reviews?'<h3 class="sec-h">大家怎麼說</h3>'+reviews:"")+
+    (reviews?buybar:"");
   go(4);
 }
 function go(step){
