@@ -374,40 +374,88 @@ function genderOK(p,gender){
   if(gender==="female")return !(p.male||p.man);
   return true;
 }
+function budgetTiers(budget){
+  var order=["b1","b2","b3","b4","b5"];
+  if(!budget||budget==="any")return ["any"];
+  var bi=order.indexOf(budget);
+  if(bi<0)return order.slice();
+  var tiers=[budget],d=1;
+  while(tiers.length<order.length){
+    if(bi-d>=0)tiers.push(order[bi-d]);
+    if(bi+d<order.length)tiers.push(order[bi+d]);
+    d++;
+  }
+  return tiers;
+}
 function guidedList(){
   var a=state.a,w=a.weights||{};
-  var cands=[];
-  PERFUMES.forEach(function(p){
-    if(!genderOK(p,a.gender))return;
-    var pl=placementFor(p,a.budget);
-    if(!pl)return;
-    cands.push({p:p,pl:pl,score:w[pl.scent]||0});
-  });
-  cands.sort(function(x,y){return y.score-x.score||x.p.q-y.p.q;});
-  var picked=[],counts={};
-  while(picked.length<6&&cands.length){
-    var bestIdx=0,bestVal=-1e9;
-    cands.forEach(function(c,i){
-      var v=c.score-2*(counts[c.pl.scent]||0);
-      if(v>bestVal){bestVal=v;bestIdx=i;}
+  var tiers=budgetTiers(a.budget);
+  var picked=[],counts={},seen={};
+  function pickFrom(cands){
+    cands.sort(function(x,y){return y.score-x.score||x.p.q-y.p.q;});
+    while(picked.length<6&&cands.length){
+      var bestIdx=0,bestVal=-1e9;
+      cands.forEach(function(c,i){
+        var v=c.score-2*(counts[c.pl.scent]||0);
+        if(v>bestVal){bestVal=v;bestIdx=i;}
+      });
+      var chosen=cands.splice(bestIdx,1)[0];
+      counts[chosen.pl.scent]=(counts[chosen.pl.scent]||0)+1;
+      seen[chosen.p.id]=true;
+      picked.push(chosen);
+    }
+  }
+  for(var t=0;t<tiers.length&&picked.length<6;t++){
+    var tb=tiers[t],cands=[];
+    PERFUMES.forEach(function(p){
+      if(!genderOK(p,a.gender))return;
+      if(seen[p.id])return;
+      var pl=placementFor(p,tb);
+      if(!pl)return;
+      cands.push({p:p,pl:pl,score:w[pl.scent]||0,relaxed:t>0});
     });
-    var chosen=cands.splice(bestIdx,1)[0];
-    counts[chosen.pl.scent]=(counts[chosen.pl.scent]||0)+1;
-    picked.push(chosen);
+    pickFrom(cands);
+  }
+  if(picked.length<2){
+    PERFUMES.forEach(function(p){
+      if(picked.length>=2||seen[p.id])return;
+      var pl=placementFor(p,a.budget)||p.placements.slice().sort(function(x,y){return priceNum(x.price)-priceNum(y.price);})[0];
+      if(!pl)return;
+      picked.push({p:p,pl:pl,score:w[pl.scent]||0,relaxed:true});
+      seen[p.id]=true;
+    });
   }
   return picked;
 }
 function scentList(){
   var a=state.a,byId={};
-  PERFUMES.forEach(function(p){
-    p.placements.forEach(function(pl){
-      if(pl.scent===a.scent&&(a.budget==="any"||pl.budget===a.budget)){
-        if(!byId[p.id]||priceNum(pl.price)<priceNum(byId[p.id].pl.price))byId[p.id]={p:p,pl:pl};
-      }
+  var tiers=budgetTiers(a.budget);
+  tiers.forEach(function(tb,ti){
+    PERFUMES.forEach(function(p){
+      p.placements.forEach(function(pl){
+        if(pl.scent===a.scent&&(tb==="any"||pl.budget===tb)){
+          if(!byId[p.id])byId[p.id]={p:p,pl:pl,relaxed:ti>0};
+          else if(ti===0&&priceNum(pl.price)<priceNum(byId[p.id].pl.price))byId[p.id]={p:p,pl:pl,relaxed:false};
+        }
+      });
     });
   });
-  return Object.keys(byId).map(function(k){return byId[k];})
-    .sort(function(x,y){return x.p.q-y.p.q;});
+  var list=Object.keys(byId).map(function(k){return byId[k];});
+  if(list.length<2){
+    PERFUMES.forEach(function(p){
+      if(list.length>=2||byId[p.id])return;
+      var pl=p.placements.slice().sort(function(x,y){return priceNum(x.price)-priceNum(y.price);})[0];
+      if(pl&&pl.scent===a.scent)list.push({p:p,pl:pl,relaxed:true});
+    });
+    if(list.length<2){
+      PERFUMES.forEach(function(p){
+        if(list.length>=2||byId[p.id])return;
+        var pl=p.placements[0];
+        list.push({p:p,pl:pl,relaxed:true});
+      });
+    }
+  }
+  return list.sort(function(x,y){return (x.relaxed-y.relaxed)||x.p.q-y.p.q;});
 }
 function cardHTML(x,rank,why){
   var p=x.p,pl=x.pl;
@@ -434,8 +482,9 @@ function resultsHTML(){
     var list=scentList();
     title=scentOf(a.scent).name+"香調，挑好了";
     sub="點進去看 Threads、Dcard 的評價原文，再決定要不要買。";
+    if(list.some(function(x){return x.relaxed;}))sub="這個預算帶沒有完全符合的，先幫你找了最接近的幾支。點進去看 Threads、Dcard 的評價原文，再決定要不要買。";
     if(!list.length){
-      body='<div class="empty"><div class="big">這個預算還沒有符合的</div><p>換一個預算帶看看，其他格子都有商品。</p><button type="button" class="cta" onclick="back()">換預算</button></div>';
+      body='<div class="empty"><div class="big">最接近的推薦</div><p>這個香調目前還沒有商品，先看看其他香調。</p><button type="button" class="cta" onclick="back()">換香調</button></div>';
     }else{
       var women=list.filter(function(x){return !(x.p.male||x.p.man);});
       var men=list.filter(function(x){return x.p.man;});
@@ -456,13 +505,16 @@ function resultsHTML(){
   }else{
     var gl=guidedList();
     var occ=a.occasionLabel||"這個情境";
-    title=occ+"，這幾支最適合";
-    sub="照你選的場合、風格跟預算排的，第一支是最推薦的。點進去看大家怎麼說。";
+    var exactN=gl.filter(function(x){return !x.relaxed;}).length;
+    var allRelaxed=gl.length>0&&exactN===0;
+    title=allRelaxed?"最接近的推薦":occ+"，這幾支最適合";
+    sub=allRelaxed?"這個預算帶沒有完全符合的，幫你找了最接近的幾支，第一支是最推薦的。點進去看大家怎麼說。":"照你選的場合、風格跟預算排的，第一支是最推薦的。點進去看大家怎麼說。";
     if(!gl.length){
-      body='<div class="empty"><div class="big">這個組合還沒有符合的</div><p>換一個預算帶看看，或是重新選一次。</p><button type="button" class="cta" onclick="back()">換預算</button></div>';
+      body='<div class="empty"><div class="big">最接近的推薦</div><p>這個組合目前還沒有商品，換一個預算帶看看。</p><button type="button" class="cta" onclick="back()">換預算</button></div>';
     }else{
       body='<div class="results'+(gl.length===2?" two":"")+'">'+gl.map(function(x,i){
         var why=SCENT_WHY[x.pl.scent]+(a.styleLabel?"，配"+a.styleLabel+"的風格":"");
+        if(x.relaxed)why+="，預算稍微超過一點但很適合";
         return cardHTML(x,i===0?"最推薦":"",why);
       }).join("")+"</div>";
     }
