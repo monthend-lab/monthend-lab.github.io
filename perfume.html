@@ -168,17 +168,49 @@ h2.q{font-family:"Noto Serif TC",serif;font-size:clamp(28px,6.5vw,44px);line-hei
 footer{max-width:640px;margin:44px auto 0;text-align:center;color:var(--faint);font-size:12.5px;line-height:1.9}
 </style>
 <script>
-/* Perfume radar open counter (reliable, per UTM source).
-   Replaces the dead hits.seeyoufarm.com badge pixel.
-   Fires once per page load; source is one of
-   threads_post / threads_profile / threads_haixun / fb_page / good_list / direct / other. */
+/* Perfume radar tracking: UTM source triple + open counter + buy clicks.
+   Open counter: visitor-badge per utm_source (replaces dead hits.seeyoufarm.com pixel).
+   Buy clicks: hitscounter.dev pixels, 3 counters per click (never blocks navigation).
+   No hits.seeyoufarm pixel and no hitscounter open/* pixel are fired here. */
 (function(){
+  var UTM_MAP = {
+    threads_post:    {medium:'threads',  campaign:'perfume_launch'},
+    threads_haixun:  {medium:'threads',  campaign:'perfume_haixun'},
+    threads_profile: {medium:'threads',  campaign:'perfume_profile'},
+    fb_page:         {medium:'facebook', campaign:'perfume_fb'},
+    good_list:       {medium:'threads',  campaign:'perfume_goodlist'}
+  };
+  function toKey(u){ return u.source.replace(/_/g,'-') + '--' + u.medium.replace(/_/g,'-') + '--' + u.campaign.replace(/_/g,'-'); }
+  function readUtm(){
+    try{
+      var p = new URLSearchParams(location.search);
+      var raw = (p.get('utm_source')||'').trim().toLowerCase();
+      if(!raw) return {source:'direct', medium:'direct', campaign:'none'};
+      if(UTM_MAP[raw]) return {source:raw, medium:UTM_MAP[raw].medium, campaign:UTM_MAP[raw].campaign};
+      return {source:'other', medium:'unknown', campaign:'unknown'};
+    }catch(e){ return {source:'direct', medium:'direct', campaign:'none'}; }
+  }
+  var utm = readUtm();
+  window.__perfUtm = utm;
+  window.__perfSourceKey = toKey(utm);
+  try{ sessionStorage.setItem('perfumeUtm', JSON.stringify(utm)); }catch(e){}
+  window.trackPerfumeBuy = function(id){
+    try{
+      var sk = window.__perfSourceKey || 'direct--direct--none';
+      try{
+        var stored = JSON.parse(sessionStorage.getItem('perfumeUtm')||'null');
+        if(stored && stored.source && stored.medium && stored.campaign) sk = toKey(stored);
+      }catch(e){}
+      var counters = ['buy-source/' + sk, 'buy-product/' + id, 'buy-product-source/' + id + '/' + sk];
+      counters.forEach(function(c){
+        var u = 'https://hitscounter.dev/api/hit?url=' + encodeURIComponent('https://monthend-lab.github.io/perfume-track/' + c) + '&label=hits';
+        var im = new Image(); im.src = u;
+      });
+    }catch(e){}
+    return true;
+  };
   try{
-    var p = new URLSearchParams(location.search);
-    var s = (p.get('utm_source')||'').trim().toLowerCase();
-    var known = {threads_post:1, threads_profile:1, threads_haixun:1, fb_page:1, good_list:1};
-    var source = known[s] ? s : (s ? 'other' : 'direct');
-    var url = 'https://visitor-badge.laobi.icu/badge?page_id=' + encodeURIComponent('monthend-perfume-open-' + source);
+    var url = 'https://visitor-badge.laobi.icu/badge?page_id=' + encodeURIComponent('monthend-perfume-open-' + utm.source);
     var im = new Image();
     im.src = url;
     window.__perfOpenBeacon = im;
@@ -494,7 +526,7 @@ function cardHTML(x,rank,why){
   '<span class="price-row"><span class="price">'+esc(pl.price)+'</span><span class="size">'+esc(pl.size)+' · '+esc(scentOf(pl.scent).name)+'香調</span></span>'+
   '</span></button>'+
   '<div class="card-buy"><button type="button" class="cb-reviews" onclick="openDetail(\''+p.id+'\',\''+pl.scent+'\',\''+pl.budget+'\')">看大家怎麼說</button>'+
-  (p.buy?'<a class="cb-pill" href="'+esc(p.buy)+'" target="_blank" rel="noopener">購買</a>':"")+
+  (p.buy?'<a class="cb-pill" href="'+esc(p.buy)+'" target="_blank" rel="noopener" onclick="trackPerfumeBuy(\''+p.id+'\')">購買</a>':"")+
   '</div></div>';
 }
 function resultsHTML(){
@@ -575,7 +607,7 @@ function detailHTML(){
     '<div class="buybar"><div class="buybar-in"><div style="min-width:0">'+
     '<div class="bb-name">'+esc(p.brand+" "+p.name)+'</div>'+
     '<div><span class="bb-price">'+esc(sel.price)+'</span> <span class="bb-size">'+esc(sel.size)+'</span></div></div>'+
-    (p.buy?'<a class="cta" href="'+esc(p.buy)+'" target="_blank" rel="noopener">購買</a>':"")+
+    (p.buy?'<a class="cta" href="'+esc(p.buy)+'" target="_blank" rel="noopener" onclick="trackPerfumeBuy(\''+p.id+'\')">購買</a>':"")+
     '</div></div>';
   return '<div class="screen"><div class="detail">'+
   '<div class="d-back"><button type="button" class="ghost" onclick="back()">← 回結果</button>'+
