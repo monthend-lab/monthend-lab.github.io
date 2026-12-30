@@ -167,6 +167,27 @@ h2.q{font-family:"Noto Serif TC",serif;font-size:clamp(28px,6.5vw,44px);line-hei
 @media(max-width:420px){.buybar .bb-name{display:none}.buybar .cta{padding:15px 38px}}
 footer{max-width:640px;margin:44px auto 0;text-align:center;color:var(--faint);font-size:12.5px;line-height:1.9}
 </style>
+<script>
+/* Perfume radar open counter (reliable, per UTM source).
+   Replaces the dead hits.seeyoufarm.com badge pixel.
+   Fires once per page load; source is one of
+   threads_post / threads_profile / threads_haixun / fb_page / good_list / direct / other. */
+(function(){
+  try{
+    var p = new URLSearchParams(location.search);
+    var s = (p.get('utm_source')||'').trim().toLowerCase();
+    var known = {threads_post:1, threads_profile:1, threads_haixun:1, fb_page:1, good_list:1};
+    var source = known[s] ? s : (s ? 'other' : 'direct');
+    var url = 'https://visitor-badge.laobi.icu/badge?page_id=' + encodeURIComponent('monthend-perfume-open-' + source);
+    var im = new Image();
+    im.src = url;
+    window.__perfOpenBeacon = im;
+    im.onerror = function(){
+      try{ fetch(url, {method:'GET', mode:'no-cors', keepalive:true, credentials:'omit'}).catch(function(){}); }catch(e){}
+    };
+  }catch(e){}
+})();
+</script>
 </head>
 <body>
 <main class="wrap">
@@ -576,6 +597,5 @@ function detailHTML(){
 state=freshState();
 render();
 </script>
-<img src="https://hits.seeyoufarm.com/api/count/incr/badge.svg?url=https%3A%2F%2Fmonthend-lab.github.io%2Fperfume.html&count_bg=%2379C83D&title_bg=%23555555&icon=&icon_color=%23E7E7E7&title=hits&edge_flat=false" alt="" aria-hidden="true" width="1" height="1" style="position:absolute;width:1px;height:1px;opacity:0;pointer-events:none" />
 </body>
 </html>
